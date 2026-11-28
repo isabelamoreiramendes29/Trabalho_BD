@@ -9,6 +9,14 @@ Modelagem de banco de dados relacional feita no MySQL Workbench.
 - Maria Clara Pereira Campos
 - Petrus de Souza Matos Pfaffenbach
 
+## Entregas
+
+| Entrega | O que foi feito | Arquivos |
+|---|---|---|
+| 1 | Modelagem do banco no MySQL Workbench | `farmacia.mwb` e as seções deste README |
+| 2 | Script SQL com tabelas, dados, JOINs, procedure, view, triggers, function, usuários com ROLE e DML | `farmacia_script_completo.sql` (script final) e `documentacao_entrega2.md` |
+| 3 | Aplicação em Python integrada ao banco, com menu de CRUD e consultas com JOIN | pasta `aplicacao/` (ver [Como executar a aplicação](#como-executar-a-aplicação)) |
+
 ## O tema
 
 O sistema modela o funcionamento de uma **farmácia**: o catálogo de medicamentos,
@@ -136,3 +144,40 @@ ALTER TABLE venda ADD CHECK (valor_total >= 0);
 No MySQL Workbench: **File > Open Model** e escolha `farmacia.mwb`.
 
 Para gerar o script SQL a partir dele: **Database > Forward Engineer**.
+
+## Como executar a aplicação
+
+1. No MySQL Workbench, execute o `farmacia_script_completo.sql`. Ele cria o banco `farmacia` com todas as tabelas e os dados.
+2. Na pasta `aplicacao`, crie o ambiente virtual e instale o conector:
+
+   ```bash
+   python -m venv venv
+   venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+
+3. A aplicação usa o usuário `root` com a senha `root`. Se a sua senha for outra, informe no terminal antes de executar, sem escrever a senha no código:
+
+   ```bash
+   $env:DB_PASSWORD="sua_senha"
+   ```
+
+4. Execute o menu principal:
+
+   ```bash
+   python main.py
+   ```
+
+### Organização do código
+
+A aplicação segue o padrão DAO: as funções que acessam o banco ficam separadas das funções que conversam com o usuário.
+
+| Arquivo | Conteúdo |
+|---|---|
+| `connection_dao.py` | Conexão com o banco e as funções `consultar` (SELECT) e `executar` (INSERT, UPDATE e DELETE), usadas por todos os DAOs |
+| `utils.py` | Leitura e validação do que o usuário digita, exibição dos resultados em tabela e montagem dos menus |
+| `dao_catalogo.py` | Acesso ao banco de `laboratorio`, `principio_ativo`, `medicamento`, `lote` e `medicamento_has_principio_ativo` |
+| `menu_catalogo.py` | Submenu do catálogo: CRUD das quatro entidades, reajuste de preços e o JOIN N:M entre medicamento e princípio ativo |
+| `main.py` | Menu principal, que chama os submenus |
+
+Todas as consultas usam parâmetros (`%s`), o que evita SQL Injection, e toda remoção é feita pelo ID.
