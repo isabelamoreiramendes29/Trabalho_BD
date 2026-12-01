@@ -93,3 +93,97 @@ def remover_venda(id_venda):
         cursor.execute("DELETE FROM item_venda WHERE venda_id = %s", (id_venda,))
         cursor.execute("DELETE FROM venda WHERE id = %s", (id_venda,))
     return _transacao(operacao)
+
+
+# CRUD de itens de venda (chave primaria composta)
+SQL_ITENS = """
+    SELECT iv.venda_id, iv.medicamento_id, m.nome_comercial AS medicamento,
+           iv.quantidade, iv.preco_unitario,
+           iv.quantidade * iv.preco_unitario AS subtotal
+    FROM item_venda iv
+    JOIN medicamento m ON m.id = iv.medicamento_id
+"""
+
+
+def listar_itens():
+    return consultar(SQL_ITENS + " ORDER BY iv.venda_id, iv.medicamento_id")
+
+
+def buscar_itens(venda_id=None, medicamento="", medicamento_id=None):
+    sql = SQL_ITENS + " WHERE m.nome_comercial LIKE %s"
+    parametros = [f"%{medicamento}%"]
+    if venda_id is not None:
+        sql += " AND iv.venda_id = %s"
+        parametros.append(venda_id)
+    if medicamento_id is not None:
+        sql += " AND iv.medicamento_id = %s"
+        parametros.append(medicamento_id)
+    return consultar(sql + " ORDER BY iv.venda_id, iv.medicamento_id", tuple(parametros))
+
+
+def obter_item(venda_id, medicamento_id):
+    linhas = consultar("SELECT * FROM item_venda WHERE venda_id = %s AND medicamento_id = %s",
+                       (venda_id, medicamento_id))
+    return linhas[0] if linhas else None
+
+
+def inserir_item(venda_id, medicamento_id, quantidade):
+    def operacao(cursor):
+        if quantidade <= 0:
+            raise ValueError("A quantidade deve ser positiva.")
+        _bloquear_venda(cursor, venda_id)
+        cursor.execute("SELECT preco, quantidade_estoque FROM medicamento WHERE id = %s FOR UPDATE",
+                       (medicamento_id,))
+        medicamento = cursor.fetchone()
+        if medicamento is None:
+            raise ValueError("Medicamento não encontrado.")
+        if quantidade > medicamento["quantidade_estoque"]:
+            raise ValueError("Estoque insuficiente.")
+        cursor.execute("""
+            INSERT INTO item_venda (venda_id, medicamento_id, quantidade, preco_unitario)
+            VALUES (%s, %s, %s, %s)
+        """, (venda_id, medicamento_id, quantidade, medicamento["preco"]))
+        # O trigger baixa_estoque ja desconta a quantidade.
+        _atualizar_total(cursor, venda_id)
+    return _transacao(operacao)
+
+
+def atualizar_item(venda_id, medicamento_id, quantidade, preco_unitario):
+    def operacao(cursor):
+        if quantidade <= 0 or not preco_unitario.is_finite() or preco_unitario < 0:
+            raise ValueError("Quantidade ou preço inválido.")
+        _bloquear_venda(cursor, venda_id)
+        cursor.execute("""
+            SELECT quantidade FROM item_venda
+            WHERE venda_id = %s AND medicamento_id = %s FOR UPDATE
+        """, (venda_id, medicamento_id))
+        item = cursor.fetchone()
+        if item is None:
+            raise ValueError("Item não encontrado.")
+        diferenca = quantidade - item["quantidade"]
+        # Nao ha trigger de UPDATE. Ajustamos apenas a diferenca.
+        if diferenca != 0:
+            cursor.execute("""
+                UPDATE medicamento SET quantidade_estoque = quantidade_estoque - %s
+                WHERE id = %s AND quantidade_estoque >= %s
+            """, (diferenca, medicamento_id, max(diferenca, 0)))
+            if cursor.rowcount == 0:
+                raise ValueError("Estoque insuficiente.")
+        cursor.execute("""
+            UPDATE item_venda SET quantidade = %s, preco_unitario = %s
+            WHERE venda_id = %s AND medicamento_id = %s
+        """, (quantidade, preco_unitario, venda_id, medicamento_id))
+        _atualizar_total(cursor, venda_id)
+    return _transacao(operacao)
+
+
+def remover_item(venda_id, medicamento_id):
+    def operacao(cursor):
+        _bloquear_venda(cursor, venda_id)
+        cursor.execute("DELETE FROM item_venda WHERE venda_id = %s AND medicamento_id = %s",
+                       (venda_id, medicamento_id))
+        if cursor.rowcount == 0:
+            raise ValueError("Item não encontrado.")
+        # O trigger devolve_estoque ja repoe a quantidade.
+        _atualizar_total(cursor, venda_id)
+    return _transacao(operacao)

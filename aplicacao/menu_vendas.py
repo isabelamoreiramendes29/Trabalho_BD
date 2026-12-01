@@ -94,3 +94,66 @@ def inserir_item():
     venda_id = ler("ID da venda", inteiro_positivo)
     if dao.obter_venda(venda_id) is None:
         print("Venda não encontrada.")
+        return
+    mostrar_tabela(buscar_medicamentos())
+    medicamento_id = ler("ID do medicamento", inteiro_positivo)
+    quantidade = ler("Quantidade", inteiro_positivo)
+    mostrar_resultado(dao.inserir_item(venda_id, medicamento_id, quantidade), "Item cadastrado.")
+
+
+def ler_chave_item():
+    venda_id = ler("ID da venda", inteiro_positivo)
+    medicamento_id = ler("ID do medicamento", inteiro_positivo)
+    return venda_id, medicamento_id
+
+
+def atualizar_item():
+    venda_id, medicamento_id = ler_chave_item()
+    atual = dao.obter_item(venda_id, medicamento_id)
+    if atual is None:
+        print("Item não encontrado.")
+        return
+    print("(Enter mantém o valor atual)")
+    quantidade = ler("Quantidade", inteiro_positivo, atual=atual["quantidade"])
+    preco = ler("Preço unitário", preco_valido, atual=atual["preco_unitario"])
+    mostrar_resultado(dao.atualizar_item(venda_id, medicamento_id, quantidade, preco), "Item atualizado.")
+
+
+def remover_item():
+    venda_id, medicamento_id = ler_chave_item()
+    if dao.obter_item(venda_id, medicamento_id) is None:
+        print("Item não encontrado.")
+        return
+    if confirmar("Remover este item da venda?"):
+        mostrar_resultado(dao.remover_item(venda_id, medicamento_id), "Item removido.")
+
+
+def menu_itens():
+    rodar_menu("Itens de venda", {
+        "1": ("Listar todos", lambda: mostrar_tabela(dao.listar_itens())),
+        "2": ("Buscar por venda ou medicamento", buscar_itens),
+        "3": ("Cadastrar", inserir_item),
+        "4": ("Atualizar", atualizar_item),
+        "5": ("Remover por IDs", remover_item),
+    })
+
+
+def menu_registros_venda():
+    rodar_menu("Cadastro de vendas", {
+        "1": ("Listar todos", lambda: mostrar_tabela(dao.listar_vendas())),
+        "2": ("Buscar por ID, cliente, pagamento ou data", buscar_vendas),
+        "3": ("Cadastrar", inserir_venda),
+        "4": ("Atualizar", atualizar_venda),
+        "5": ("Remover por ID", remover_venda),
+    })
+
+
+def menu_vendas():
+    rodar_menu("Vendas", {
+        "1": ("Cadastro de vendas", menu_registros_venda),
+        "2": ("Itens de venda", menu_itens),
+    })
+
+
+if __name__ == "__main__":
+    menu_vendas()
