@@ -180,6 +180,8 @@ A aplicação segue o padrão DAO: as funções que acessam o banco ficam separa
 | `menu_catalogo.py` | Submenu do catálogo: CRUD das quatro entidades, reajuste de preços e o JOIN N:M entre medicamento e princípio ativo |
 | `dao_pessoas.py` | Acesso ao banco de `farmaceutico`, `registro_crf` e `cliente`, com o JOIN 1:1 (farmacêutico × CRF), o JOIN 1:N (cliente → vendas) e a busca completa das vendas |
 | `menu_pessoas.py` | Submenu de pessoas: CRUD das três entidades, alteração de turno e prorrogação de validade em massa, e os JOINs 1:1 e 1:N |
+| `dao_vendas.py` | Acesso ao banco de `venda` e `item_venda`. As operações que mexem em mais de uma tabela (itens, estoque e total da venda) rodam numa transação, com `commit` ou `rollback` |
+| `menu_vendas.py` | Submenu de vendas: CRUD das vendas e dos itens. Ao cadastrar ou remover um item, os triggers baixam ou devolvem o estoque e o total da venda é recalculado |
 | `main.py` | Menu principal: catálogo, pessoas, vendas e as consultas com os três JOINs (1:1, 1:N e N:M) |
 
 Todas as consultas usam parâmetros (`%s`), o que evita SQL Injection, e toda remoção é feita pelo ID.
