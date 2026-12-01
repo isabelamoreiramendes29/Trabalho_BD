@@ -178,6 +178,8 @@ A aplicação segue o padrão DAO: as funções que acessam o banco ficam separa
 | `utils.py` | Leitura e validação do que o usuário digita, exibição dos resultados em tabela e montagem dos menus |
 | `dao_catalogo.py` | Acesso ao banco de `laboratorio`, `principio_ativo`, `medicamento`, `lote` e `medicamento_has_principio_ativo` |
 | `menu_catalogo.py` | Submenu do catálogo: CRUD das quatro entidades, reajuste de preços e o JOIN N:M entre medicamento e princípio ativo |
-| `main.py` | Menu principal, que chama os submenus |
+| `dao_pessoas.py` | Acesso ao banco de `farmaceutico`, `registro_crf` e `cliente`, com o JOIN 1:1 (farmacêutico × CRF), o JOIN 1:N (cliente → vendas) e a busca completa das vendas |
+| `menu_pessoas.py` | Submenu de pessoas: CRUD das três entidades, alteração de turno e prorrogação de validade em massa, e os JOINs 1:1 e 1:N |
+| `main.py` | Menu principal: catálogo, pessoas, vendas e as consultas com os três JOINs (1:1, 1:N e N:M) |
 
 Todas as consultas usam parâmetros (`%s`), o que evita SQL Injection, e toda remoção é feita pelo ID.

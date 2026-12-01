@@ -1,22 +1,9 @@
 import dao_catalogo as dao
-from utils import confirmar, data, ler, mostrar_tabela, numero, opcao_de, rodar_menu, sim_nao
+from utils import (data, ler, mostrar_resultado, mostrar_tabela, numero, opcao_de, remover_registro,
+                   rodar_menu, sim_nao)
 
 TARJAS = ["Sem Tarja", "Vermelha", "Preta"]
 TEXTO_TARJAS = "Tarja (1 - Sem Tarja, 2 - Vermelha, 3 - Preta)"
-
-
-def remover_registro(obter, remover, campo):
-    id_registro = ler("ID", int)
-    registro = obter(id_registro)
-    if registro is None:
-        print("Registro não encontrado.")
-        return
-    if confirmar(f"Remover '{registro[campo]}'?") and remover(id_registro):
-        print("Registro removido.")
-
-
-def mostrar_resultado(sucesso, mensagem):
-    print(mensagem if sucesso else "Nenhuma alteração feita.")
 
 
 def buscar_laboratorios():

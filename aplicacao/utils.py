@@ -74,12 +74,26 @@ def confirmar(mensagem):
     return input(f"{mensagem} (s/n): ").strip().lower() in ("s", "sim")
 
 
-def rodar_menu(titulo, opcoes):
+def mostrar_resultado(sucesso, mensagem):
+    print(mensagem if sucesso else "Nenhuma alteração feita.")
+
+
+def remover_registro(obter, remover, campo, rotulo="ID", aviso=""):
+    id_registro = ler(rotulo, int)
+    registro = obter(id_registro)
+    if registro is None:
+        print("Registro não encontrado.")
+        return
+    if confirmar(f"Remover '{registro[campo]}'?{aviso}") and remover(id_registro):
+        print("Registro removido.")
+
+
+def rodar_menu(titulo, opcoes, texto_sair="Voltar"):
     while True:
         print(f"\n===== {titulo} =====")
         for chave, (texto, _) in opcoes.items():
             print(f" {chave} - {texto}")
-        print(" 0 - Voltar")
+        print(f" 0 - {texto_sair}")
         escolha = input("Escolha uma opção: ").strip()
         if escolha == "0":
             return
