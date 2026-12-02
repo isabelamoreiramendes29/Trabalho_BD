@@ -56,21 +56,27 @@ def ler_dados_venda(atual=None):
     cliente_id = ler("ID do cliente", inteiro_positivo, atual=atual.get("cliente_id"))
     mostrar_tabela(listar_farmaceuticos())
     farmaceutico_id = ler("ID do farmacêutico", inteiro_positivo, atual=atual.get("farmaceutico_id"))
-    return dia, horario, pagamento, cliente_id, farmaceutico_id
+    valor_total = ler("Valor total da venda (R$)", preco_valido,
+                      atual=atual.get("valor_total", Decimal("0.00")))
+    return dia, horario, pagamento, cliente_id, farmaceutico_id, valor_total
 
 
 def inserir_venda():
-    mostrar_resultado(dao.inserir_venda(*ler_dados_venda()), "Venda cadastrada. Adicione os itens no menu de itens.")
+    mostrar_resultado(dao.inserir_venda(*ler_dados_venda()), "Venda cadastrada. O total será recalculado ao adicionar os itens.")
 
 
 def atualizar_venda():
+    mostrar_tabela(dao.listar_vendas())
     id_venda = ler("ID da venda", inteiro_positivo)
     atual = dao.obter_venda(id_venda)
     if atual is None:
         print("Venda não encontrada.")
         return
     print("(Enter mantém o valor atual)")
-    mostrar_resultado(dao.atualizar_venda(id_venda, *ler_dados_venda(atual)), "Venda atualizada.")
+    print("Se houver itens, o total deve ser igual à soma deles.")
+    dados = ler_dados_venda(atual)
+    mostrar_resultado(dao.atualizar_venda(id_venda, *dados),
+                      f"Venda {id_venda} atualizada.")
 
 
 def remover_venda():

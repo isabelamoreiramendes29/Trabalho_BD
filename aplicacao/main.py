@@ -4,10 +4,7 @@ from menu_catalogo import menu_catalogo
 from menu_pessoas import menu_pessoas
 from utils import mostrar_tabela, rodar_menu
 
-try:
-    from menu_vendas import menu_vendas
-except ImportError:
-    menu_vendas = None
+from menu_vendas import menu_vendas
 
 
 def menu_consultas():
@@ -22,15 +19,12 @@ def menu_consultas():
 
 
 def main():
-    itens = [
-        ("Catálogo (laboratórios, princípios ativos, medicamentos e lotes)", menu_catalogo),
-        ("Pessoas (farmacêuticos, registros CRF e clientes)", menu_pessoas),
-    ]
-    if menu_vendas is not None:
-        itens.append(("Vendas", menu_vendas))
-    itens.append(("Consultas com JOIN (1:1, 1:N e N:M)", menu_consultas))
-    opcoes = {str(numero): item for numero, item in enumerate(itens, start=1)}
-    rodar_menu("Farmácia - Menu principal", opcoes, texto_sair="Sair")
+    rodar_menu("Farmácia - Menu principal", {
+        "1": ("Catálogo (laboratórios, princípios ativos, medicamentos e lotes)", menu_catalogo),
+        "2": ("Pessoas (farmacêuticos, registros CRF e clientes)", menu_pessoas),
+        "3": ("Vendas", menu_vendas),
+        "4": ("Consultas com JOIN (1:1, 1:N e N:M)", menu_consultas),
+    }, texto_sair="Sair")
     print("Até logo!")
 
 

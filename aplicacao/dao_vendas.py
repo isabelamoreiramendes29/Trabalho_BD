@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 import mysql.connector
 from connection_dao import consultar, executar, get_connection, close_connection
 
@@ -33,22 +35,60 @@ def obter_venda(id_venda):
     return linhas[0] if linhas else None
 
 
-def inserir_venda(data_venda, hora_venda, forma_pagamento, cliente_id, farmaceutico_id):
-    sql = """
-        INSERT INTO venda (data_venda, hora_venda, forma_pagamento, cliente_id, farmaceutico_id)
-        VALUES (%s, %s, %s, %s, %s)
-    """
-    return executar(sql, (data_venda, hora_venda, forma_pagamento, cliente_id, farmaceutico_id)) > 0
+def _validar_valor_total(valor):
+    try:
+        valor = Decimal(str(valor).replace(",", "."))
+        if (not valor.is_finite() or valor < 0 or valor > Decimal("99999999.99")
+                or valor != valor.quantize(Decimal("0.01"))):
+            raise ValueError("Valor total inválido.")
+        return valor
+    except InvalidOperation:
+        raise ValueError("Valor total inválido.") from None
 
 
-def atualizar_venda(id_venda, data_venda, hora_venda, forma_pagamento, cliente_id, farmaceutico_id):
+def inserir_venda(data_venda, hora_venda, forma_pagamento, cliente_id,
+                  farmaceutico_id, valor_total=0):
+    try:
+        valor_total = _validar_valor_total(valor_total)
+    except ValueError as e:
+        print(e)
+        return False
     sql = """
-        UPDATE venda SET data_venda = %s, hora_venda = %s, forma_pagamento = %s,
-                         cliente_id = %s, farmaceutico_id = %s
-        WHERE id = %s
+        INSERT INTO venda (data_venda, hora_venda, forma_pagamento, cliente_id,
+                           farmaceutico_id, valor_total)
+        VALUES (%s, %s, %s, %s, %s, %s)
     """
     return executar(sql, (data_venda, hora_venda, forma_pagamento, cliente_id,
-                          farmaceutico_id, id_venda)) > 0
+                          farmaceutico_id, valor_total)) > 0
+
+
+def atualizar_venda(id_venda, data_venda, hora_venda, forma_pagamento, cliente_id,
+                    farmaceutico_id, valor_total=None):
+    def operacao(cursor):
+        # A atualização sempre utiliza o ID existente; nunca executa INSERT.
+        _bloquear_venda(cursor, id_venda)
+        total = None if valor_total is None else _validar_valor_total(valor_total)
+        cursor.execute("""
+            SELECT COUNT(*) AS quantidade_itens,
+                   COALESCE(SUM(quantidade * preco_unitario), 0) AS total
+            FROM item_venda WHERE venda_id = %s
+        """, (id_venda,))
+        itens = cursor.fetchone()
+        if itens["quantidade_itens"]:
+            total_itens = _validar_valor_total(itens["total"])
+            if total is not None and total != total_itens:
+                raise ValueError(f"O total deve ser R$ {total_itens:.2f}. "
+                                 "Para alterar o valor, atualize os itens da venda.")
+            total = total_itens
+        cursor.execute("""
+            UPDATE venda
+            SET data_venda = %s, hora_venda = %s, forma_pagamento = %s,
+                cliente_id = %s, farmaceutico_id = %s,
+                valor_total = COALESCE(%s, valor_total)
+            WHERE id = %s
+        """, (data_venda, hora_venda, forma_pagamento, cliente_id,
+              farmaceutico_id, total, id_venda))
+    return _transacao(operacao)
 
 
 # Operacoes que alteram mais de uma tabela precisam de uma transacao.
